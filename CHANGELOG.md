@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.57.1](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.0...plugin-validator/v0.57.1) (2026-11-30)
+
+
+### 🔧 Chores
+
+* **deps:** update anthropics/claude-code-action action to v1.0.290 ([#1164](https://github.com/grafana/plugin-validator/issues/1164)) ([b1f1b93](https://github.com/grafana/plugin-validator/commit/b1f1b93f167f58de1611466f357bcd9ec368946b))
+* **deps:** update dependency semgrep to v1.187.0 ([#1167](https://github.com/grafana/plugin-validator/issues/1167)) ([ddab65f](https://github.com/grafana/plugin-validator/commit/ddab65fa7403e0ba145b3d2898c1ac5fa3fc30cf))
+* **deps:** update dependency tar to v7.5.24 ([#1165](https://github.com/grafana/plugin-validator/issues/1165)) ([d82b78b](https://github.com/grafana/plugin-validator/commit/d82b78bf1d210c3eb532ff728b335c785d4ed005))
+
 ## [0.57.0](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.56.0...plugin-validator/v0.57.0) (2026-11-26)
 
 
