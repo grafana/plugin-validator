@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.4](https://github.com/grafana/plugin-validator/compare/mcp/v0.1.3...mcp/v0.1.4) (2026-12-02)
+
+
+### 🐛 Bug Fixes
+
+* **security/high/mcp-package:** update dependency tar to v8 [security] ([#1171](https://github.com/grafana/plugin-validator/issues/1171)) ([dec4eda](https://github.com/grafana/plugin-validator/commit/dec4edab122fb973ae0b13a714aea0c34fe0e964))
+
 ## [0.1.3](https://github.com/grafana/plugin-validator/compare/mcp/v0.1.2...mcp/v0.1.3) (2026-10-05)
 
 
