@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.57.2](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.1...plugin-validator/v0.57.2) (2026-12-02)
+
+
+### 🔧 Chores
+
+* **deps:** update github.com/tailscale/hujson digest to cb690bb ([#1172](https://github.com/grafana/plugin-validator/issues/1172)) ([3e22eb8](https://github.com/grafana/plugin-validator/commit/3e22eb8b7a4a208ae19f6be7a03951b6f6982744))
+
 ## [0.57.1](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.0...plugin-validator/v0.57.1) (2026-11-30)
 
 
