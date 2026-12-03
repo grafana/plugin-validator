@@ -12,8 +12,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"golang.org/x/crypto/openpgp"           //nolint:staticcheck
-	"golang.org/x/crypto/openpgp/clearsign" //nolint:staticcheck
+	"github.com/ProtonMail/go-crypto/openpgp"
+	"github.com/ProtonMail/go-crypto/openpgp/clearsign"
 
 	"github.com/grafana/plugin-validator/pkg/analysis"
 	"github.com/grafana/plugin-validator/pkg/analysis/passes/archive"
@@ -234,7 +234,7 @@ func readPluginManifest(body []byte) (*pluginManifest, error) {
 
 	if _, err := openpgp.CheckDetachedSignature(keyring,
 		bytes.NewBuffer(block.Bytes),
-		block.ArmoredSignature.Body); err != nil {
+		block.ArmoredSignature.Body, nil); err != nil {
 		return nil, fmt.Errorf("failed to check signature: %w", err)
 	}
 
