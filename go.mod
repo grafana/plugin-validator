@@ -16,7 +16,7 @@ require (
 	github.com/mattn/go-shellwords v1.0.17
 	github.com/modelcontextprotocol/go-sdk v1.8.0
 	github.com/openai/openai-go v1.12.0
-	github.com/ossf/osv-schema/bindings/go v0.0.0-20261105212355-7e336cc6dabe
+	github.com/ossf/osv-schema/bindings/go v0.0.0-20261204043741-55b2125a1ad8
 	github.com/r3labs/diff/v3 v3.0.2
 	github.com/smartystreets/goconvey v1.8.1
 	github.com/sourcegraph/go-diff-patch v0.0.0-20240223163233-798fd1e94a8e
