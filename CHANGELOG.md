@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.57.3](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.2...plugin-validator/v0.57.3) (2026-12-07)
+
+
+### 🐛 Bug Fixes
+
+* **deps:** update tar to v8 and use its file extract api ([#1188](https://github.com/grafana/plugin-validator/issues/1188)) ([b93645b](https://github.com/grafana/plugin-validator/commit/b93645b96405dcd6ba41a3cc72484a8bdf2f5c9a))
+
+
+### 🤖 Continuous Integrations
+
+* install the semgrep version pinned in the Dockerfile ([#1186](https://github.com/grafana/plugin-validator/issues/1186)) ([4dcdb7d](https://github.com/grafana/plugin-validator/commit/4dcdb7df079dd997d35302cadf809f528d4cfb61))
+
+
+### 🔧 Chores
+
+* **deps:** lock file maintenance ([#1190](https://github.com/grafana/plugin-validator/issues/1190)) ([61f2c3c](https://github.com/grafana/plugin-validator/commit/61f2c3c545acee50db5f5362a0c83d45eba17f78))
+* **deps:** update actions/setup-node action to v7.2.0 ([#1182](https://github.com/grafana/plugin-validator/issues/1182)) ([6ab3f7e](https://github.com/grafana/plugin-validator/commit/6ab3f7e99299d520a068a73d322ebc352eaa0100))
+* **deps:** update anthropics/claude-code-action action to v1.0.294 ([#1180](https://github.com/grafana/plugin-validator/issues/1180)) ([9179c54](https://github.com/grafana/plugin-validator/commit/9179c54df17a5fb6c02234e179d6391dc62f500d))
+* **deps:** update dependency @grafana/plugin-docs-cli to v1.1.0 ([#1166](https://github.com/grafana/plugin-validator/issues/1166)) ([c4d0a38](https://github.com/grafana/plugin-validator/commit/c4d0a38b0951bbd6608a225bfb2eb41518ad2f54))
+* **deps:** update dependency tar to v8.1.2 ([#1169](https://github.com/grafana/plugin-validator/issues/1169)) ([44a5c56](https://github.com/grafana/plugin-validator/commit/44a5c56b4b25e52305dec9d5cc6d73502e67ec3e))
+* **deps:** update github.com/ossf/osv-schema/bindings/go digest to 55b2125 ([#1179](https://github.com/grafana/plugin-validator/issues/1179)) ([53333e9](https://github.com/grafana/plugin-validator/commit/53333e97d005eff655c30ae6204c9da6e76ba49d))
+* **deps:** update grafana/shared-workflows/send-slack-message action to v3.0.3 ([#1181](https://github.com/grafana/plugin-validator/issues/1181)) ([ce88c4d](https://github.com/grafana/plugin-validator/commit/ce88c4d58821e7a3378f510d1d03ff5f2b6720d1))
+* **deps:** update module github.com/modelcontextprotocol/go-sdk to v1.9.0 ([#1176](https://github.com/grafana/plugin-validator/issues/1176)) ([eb36c31](https://github.com/grafana/plugin-validator/commit/eb36c31949490824625963591fa5cd96497c0ca9))
+* **deps:** update module google.golang.org/genai to v1.80.0 ([#1184](https://github.com/grafana/plugin-validator/issues/1184)) ([b6b023c](https://github.com/grafana/plugin-validator/commit/b6b023c9e480303154cf1708c34c707327166337))
+* **deps:** update step-security/harden-runner action to v2.24.0 ([#1185](https://github.com/grafana/plugin-validator/issues/1185)) ([50e0740](https://github.com/grafana/plugin-validator/commit/50e074041b6a3bec4da6810d547676e2c0a26616))
+* **main:** release mcp 0.1.4 ([#1174](https://github.com/grafana/plugin-validator/issues/1174)) ([0089f8e](https://github.com/grafana/plugin-validator/commit/0089f8e4232757834a4b19553828aa3de24e8855))
+
 ## [0.57.2](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.1...plugin-validator/v0.57.2) (2026-12-02)
 
 
