@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 const fs = require("fs");
 const path = require("path");
-const zlib = require("zlib");
 const https = require("https");
 const tar = require("tar");
 const { spawn } = require("child_process");
@@ -87,13 +86,7 @@ function downloadFile(fileUrl, outputFolder) {
 }
 
 function extractTarGz(filePath, outputDir) {
-  return new Promise((resolve, reject) => {
-    fs.createReadStream(filePath)
-      .pipe(zlib.createGunzip())
-      .pipe(tar.extract({ cwd: outputDir }))
-      .on("error", reject)
-      .on("finish", resolve);
-  });
+  return tar.extract({ file: filePath, cwd: outputDir });
 }
 
 async function ensureBinary() {
