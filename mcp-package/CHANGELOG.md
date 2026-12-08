@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.5](https://github.com/grafana/plugin-validator/compare/mcp/v0.1.4...mcp/v0.1.5) (2026-12-08)
+
+
+### 🐛 Bug Fixes
+
+* **deps:** update tar to v8 and use its file extract api ([#1188](https://github.com/grafana/plugin-validator/issues/1188)) ([b93645b](https://github.com/grafana/plugin-validator/commit/b93645b96405dcd6ba41a3cc72484a8bdf2f5c9a))
+
 ## [0.1.4](https://github.com/grafana/plugin-validator/compare/mcp/v0.1.3...mcp/v0.1.4) (2026-12-02)
 
 
