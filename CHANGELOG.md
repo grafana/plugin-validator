@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.57.4](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.3...plugin-validator/v0.57.4) (2026-12-09)
+
+
+### 🔧 Chores
+
+* **deps:** update anthropics/claude-code-action action to v1.0.295 ([#1191](https://github.com/grafana/plugin-validator/issues/1191)) ([7659220](https://github.com/grafana/plugin-validator/commit/76592205071784f0b8f8f4890cd77c2a43253264))
+* **deps:** update anthropics/claude-code-action action to v1.0.296 ([#1195](https://github.com/grafana/plugin-validator/issues/1195)) ([7cf33fb](https://github.com/grafana/plugin-validator/commit/7cf33fb0c58acbb105120a1276951050b60cd2a1))
+* **deps:** update dependency tar to v8.1.3 ([#1192](https://github.com/grafana/plugin-validator/issues/1192)) ([6847a45](https://github.com/grafana/plugin-validator/commit/6847a453bfbad3a895628cec165c34fb9c1bbf81))
+* **main:** release mcp 0.1.5 ([#1189](https://github.com/grafana/plugin-validator/issues/1189)) ([708e677](https://github.com/grafana/plugin-validator/commit/708e67762cc84b26a913eb74dd51541bd27dc354))
+
 ## [0.57.3](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.2...plugin-validator/v0.57.3) (2026-12-07)
 
 
