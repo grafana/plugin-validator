@@ -4,6 +4,7 @@ go 1.27.4
 
 require (
 	github.com/Masterminds/semver/v3 v3.5.0
+	github.com/ProtonMail/go-crypto v1.5.2
 	github.com/anthropics/anthropic-sdk-go v1.84.0
 	github.com/bmatcuk/doublestar/v4 v4.10.7
 	github.com/danwakefield/fnmatch v0.0.0-20160403171240-cbb64ac3d964
@@ -23,7 +24,6 @@ require (
 	github.com/stretchr/testify v1.12.1
 	github.com/tailscale/hujson v0.0.0-20261128205455-cb690bbf4833
 	github.com/xeipuuv/gojsonschema v1.2.0
-	golang.org/x/crypto/openpgp v0.1.0-deprecated
 	golang.org/x/mod v0.43.0
 	google.golang.org/genai v1.80.0
 	google.golang.org/protobuf v1.36.12
@@ -46,7 +46,6 @@ require (
 	github.com/CycloneDX/cyclonedx-go v0.12.0 // indirect
 	github.com/GehirnInc/crypt v0.0.0-20230320061759-8cc1b52080c5 // indirect
 	github.com/Microsoft/go-winio v0.6.4 // indirect
-	github.com/ProtonMail/go-crypto v1.5.2 // indirect
 	github.com/Velocidex/json v0.0.0-20220224052537-92f3c0326e5a // indirect
 	github.com/Velocidex/ordereddict v0.0.0-20261028034010-6857b08b4dab // indirect
 	github.com/Velocidex/yaml/v2 v2.2.8 // indirect
