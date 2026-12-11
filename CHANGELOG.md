@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.57.5](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.4...plugin-validator/v0.57.5) (2026-12-11)
+
+
+### 🐛 Bug Fixes
+
+* **security/unknown/:** update module golang.org/x/net to v0.64.0 [security] ([#1200](https://github.com/grafana/plugin-validator/issues/1200)) ([863b55b](https://github.com/grafana/plugin-validator/commit/863b55bf0c6f3a0e8958e0c2f6b4a133387d17a3))
+
+
+### 🔧 Chores
+
+* **deps:** update dependency tar to v8.1.4 ([#1198](https://github.com/grafana/plugin-validator/issues/1198)) ([53f7fb8](https://github.com/grafana/plugin-validator/commit/53f7fb8243591754be9af8b996c24cf611624228))
+
 ## [0.57.4](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.3...plugin-validator/v0.57.4) (2026-12-09)
 
 
