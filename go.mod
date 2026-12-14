@@ -24,7 +24,7 @@ require (
 	github.com/tailscale/hujson v0.0.0-20261208193648-91791f591629
 	github.com/xeipuuv/gojsonschema v1.2.0
 	golang.org/x/crypto/openpgp v0.1.0-deprecated
-	golang.org/x/mod v0.43.0
+	golang.org/x/mod v0.44.0
 	google.golang.org/genai v1.80.0
 	google.golang.org/protobuf v1.36.12
 	gopkg.in/yaml.v3 v3.0.1
