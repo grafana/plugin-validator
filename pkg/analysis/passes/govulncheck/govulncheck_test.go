@@ -58,7 +58,7 @@ func TestParseCalledFindings_EmptyStream(t *testing.T) {
 func TestGoRequirementDetail_ReportsHigherRequirement(t *testing.T) {
 	stderr := "go: module example.com/dependency requires go >= 1.28 (running go 1.27.1; GOTOOLCHAIN=local)"
 	got := goRequirementDetail(stderr, "go1.27.1")
-	want := "Plugin source requires Go 1.28 or later; this validator supports Go 1.27.1."
+	want := "Plugin source requires Go 1.28 or later; this validator supports Go 1.27.1. The source scan was skipped until the validator is updated. Backend binaries are still scanned."
 	if got != want {
 		t.Fatalf("goRequirementDetail() = %q, want %q", got, want)
 	}
@@ -99,13 +99,17 @@ func TestRunGovulncheckJSON_UsesLocalToolchainForFutureGoDirective(t *testing.T)
 
 	t.Setenv("GOTOOLCHAIN", "auto")
 	t.Setenv("GOTOOLCHAIN_FILE", envFile)
-	_, ok, detail, err := runGovulncheckJSON(fakeGovulncheck, sourceDir, sourceDir, "-json", "./...")
+	_, failure, err := runGovulncheckJSON(fakeGovulncheck, sourceDir, sourceDir, "-json", "./...")
 	if err != nil {
 		t.Fatalf("runGovulncheckJSON() error = %v", err)
 	}
-	if ok {
+	if failure == nil {
 		t.Fatal("runGovulncheckJSON() reported success for an unsupported Go directive")
 	}
+	if failure.rule != govulncheckToolchainUnsupported {
+		t.Fatalf("runGovulncheckJSON() rule = %q, want %q", failure.rule.Name, govulncheckToolchainUnsupported.Name)
+	}
+	detail := failure.detail
 	if !strings.Contains(detail, "Plugin source requires Go "+futureGoVersion+" or later") {
 		t.Fatalf("runGovulncheckJSON() detail = %q", detail)
 	}
@@ -582,21 +586,28 @@ printf '{"finding":{"osv":"GO-2024-SRC-SKIP","fixed_version":"v3.0.0","trace":[{
 	if err != nil {
 		t.Fatalf("run returned error: %v", err)
 	}
-	if len(diagnostics) != 1 {
-		t.Fatalf("expected 1 diagnostic, got %d (%v)", len(diagnostics), diagnostics)
+	if len(diagnostics) != 2 {
+		t.Fatalf("expected 2 diagnostics, got %d (%v)", len(diagnostics), diagnostics)
 	}
-	d := diagnostics[0]
+	toolchainDiag := diagnostics[0]
+	if toolchainDiag.Name != govulncheckValidatorToolchainOutdated.Name {
+		t.Fatalf("expected %q diagnostic, got %q", govulncheckValidatorToolchainOutdated.Name, toolchainDiag.Name)
+	}
+	if toolchainDiag.Severity != analysis.Warning {
+		t.Errorf("expected validator toolchain finding to be a warning, got %q", toolchainDiag.Severity)
+	}
+	if !strings.Contains(toolchainDiag.Detail, "fixed in Go 1.26.0 (GO-2024-SRC-STD)") {
+		t.Errorf("expected stdlib fix version and OSV in detail, got %q", toolchainDiag.Detail)
+	}
+	d := diagnostics[1]
 	if d.Name != govulncheckIssueFound.Name {
 		t.Fatalf("expected %q diagnostic, got %q", govulncheckIssueFound.Name, d.Name)
 	}
-	if !strings.Contains(d.Title, "source scan reports 2 reachable") {
-		t.Errorf("expected title to report 2 reachable vulns, got %q", d.Title)
+	if !strings.Contains(d.Title, "source scan reports 1 reachable vulnerability") {
+		t.Errorf("expected title to report 1 reachable vuln, got %q", d.Title)
 	}
-	if !strings.Contains(d.Detail, "Update Go toolchain to 1.26.0 or later") {
-		t.Errorf("expected toolchain section in detail, got %q", d.Detail)
-	}
-	if !strings.Contains(d.Detail, "GO-2024-SRC-STD") {
-		t.Errorf("expected stdlib OSV in toolchain section, got %q", d.Detail)
+	if strings.Contains(d.Detail, "GO-2024-SRC-STD") || strings.Contains(d.Detail, "Update Go toolchain") {
+		t.Errorf("stdlib finding must not be reported as a plugin issue, got %q", d.Detail)
 	}
 	if !strings.Contains(d.Detail, "Update the following dependencies:") {
 		t.Errorf("expected dependencies section in detail, got %q", d.Detail)
@@ -612,6 +623,96 @@ printf '{"finding":{"osv":"GO-2024-SRC-SKIP","fixed_version":"v3.0.0","trace":[{
 	}
 	if !strings.Contains(d.Detail, "Run `govulncheck ./...`") {
 		t.Errorf("expected govulncheck hint in detail, got %q", d.Detail)
+	}
+}
+
+func TestRun_StdlibOnlySourceFindingIsNotAPluginIssue(t *testing.T) {
+	binDir := t.TempDir()
+	fakeGovulncheck := filepath.Join(binDir, "govulncheck")
+	err := os.WriteFile(fakeGovulncheck, []byte(`#!/bin/sh
+printf '{"finding":{"osv":"GO-2026-STD","fixed_version":"v1.27.5","trace":[{"module":"stdlib","version":"v1.27.4","package":"net/http","function":"Get","position":{"filename":"/src/main.go","line":10}},{"module":"example.com/plugin","function":"main"}]}}\n'
+`), 0o755)
+	if err != nil {
+		t.Fatalf("write fake govulncheck: %v", err)
+	}
+	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	sourceDir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(sourceDir, "go.mod"), []byte("module example.com/plugin\n\ngo 1.22\n"), 0o644); err != nil {
+		t.Fatalf("write go.mod: %v", err)
+	}
+
+	var diagnostics []analysis.Diagnostic
+	pass := &analysis.Pass{
+		AnalyzerName: Analyzer.Name,
+		ResultOf: map[*analysis.Analyzer]any{
+			sourcecode.Analyzer: sourceDir,
+		},
+		Report: func(_ string, d analysis.Diagnostic) {
+			diagnostics = append(diagnostics, d)
+		},
+	}
+
+	if _, err := Analyzer.Run(pass); err != nil {
+		t.Fatalf("run returned error: %v", err)
+	}
+	if len(diagnostics) != 1 {
+		t.Fatalf("expected 1 diagnostic, got %d (%v)", len(diagnostics), diagnostics)
+	}
+	if diagnostics[0].Name != govulncheckValidatorToolchainOutdated.Name {
+		t.Fatalf("expected %q diagnostic, got %q", govulncheckValidatorToolchainOutdated.Name, diagnostics[0].Name)
+	}
+	if !strings.Contains(diagnostics[0].Detail, "GO-2026-STD") {
+		t.Fatalf("expected OSV in detail, got %q", diagnostics[0].Detail)
+	}
+}
+
+func TestRun_NewerGoRequirementIsToolchainUnsupported(t *testing.T) {
+	binDir := t.TempDir()
+	fakeGovulncheck := filepath.Join(binDir, "govulncheck")
+	err := os.WriteFile(fakeGovulncheck, []byte(`#!/bin/sh
+printf 'go: go.mod requires go >= 99.0.0 (running go 1.27.4; GOTOOLCHAIN=local)\n' >&2
+exit 1
+`), 0o755)
+	if err != nil {
+		t.Fatalf("write fake govulncheck: %v", err)
+	}
+	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	sourceDir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(sourceDir, "go.mod"), []byte("module example.com/plugin\n\ngo 99.0.0\n"), 0o644); err != nil {
+		t.Fatalf("write go.mod: %v", err)
+	}
+
+	var diagnostics []analysis.Diagnostic
+	pass := &analysis.Pass{
+		AnalyzerName: Analyzer.Name,
+		ResultOf: map[*analysis.Analyzer]any{
+			sourcecode.Analyzer: sourceDir,
+		},
+		Report: func(_ string, d analysis.Diagnostic) {
+			diagnostics = append(diagnostics, d)
+		},
+	}
+
+	if _, err := Analyzer.Run(pass); err != nil {
+		t.Fatalf("run returned error: %v", err)
+	}
+	if len(diagnostics) != 1 {
+		t.Fatalf("expected 1 diagnostic, got %d (%v)", len(diagnostics), diagnostics)
+	}
+	d := diagnostics[0]
+	if d.Name != govulncheckToolchainUnsupported.Name {
+		t.Fatalf("expected %q diagnostic, got %q", govulncheckToolchainUnsupported.Name, d.Name)
+	}
+	if d.Severity != analysis.Warning {
+		t.Errorf("expected warning severity, got %q", d.Severity)
+	}
+	if d.Title != "govulncheck source scan skipped" {
+		t.Errorf("unexpected title %q", d.Title)
+	}
+	if !strings.Contains(d.Detail, "Plugin source requires Go 99.0.0 or later") {
+		t.Errorf("unexpected detail %q", d.Detail)
 	}
 }
 
