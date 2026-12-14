@@ -7,7 +7,10 @@ ARG GOSEC_VERSION=v2.30.0
 # renovate: datasource=pypi depName=semgrep
 ARG SEMGREP_VERSION=1.187.0
 
-FROM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS go-base
+# Pinned to Alpine 3.24 because the nodejs/npm installs below need Node 24.
+# Alpine 3.25 only ships nodejs 26 and npm 12, so 'nodejs=~24' cannot resolve there.
+# TODO: move to Alpine 3.25 and Node 26 (here and in the release workflows), then drop the alpine3.24 suffix.
+FROM golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968 AS go-base
 
 FROM go-base AS govulncheck
 
