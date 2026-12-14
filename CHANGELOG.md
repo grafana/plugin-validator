@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.57.5](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.4...plugin-validator/v0.57.5) (2026-12-14)
+
+
+### 🐛 Bug Fixes
+
+* **security/unknown/:** update module golang.org/x/net to v0.64.0 [security] ([#1200](https://github.com/grafana/plugin-validator/issues/1200)) ([863b55b](https://github.com/grafana/plugin-validator/commit/863b55bf0c6f3a0e8958e0c2f6b4a133387d17a3))
+
+
+### 🔧 Chores
+
+* **deps:** update dependency tar to v8.1.4 ([#1198](https://github.com/grafana/plugin-validator/issues/1198)) ([53f7fb8](https://github.com/grafana/plugin-validator/commit/53f7fb8243591754be9af8b996c24cf611624228))
+* **deps:** update dependency tar to v8.1.7 ([#1202](https://github.com/grafana/plugin-validator/issues/1202)) ([70e1ce4](https://github.com/grafana/plugin-validator/commit/70e1ce4bc889683ef39c74b02b4775164e0ace04))
+* **deps:** update github.com/tailscale/hujson digest to 91791f5 ([#1201](https://github.com/grafana/plugin-validator/issues/1201)) ([9ec2bd5](https://github.com/grafana/plugin-validator/commit/9ec2bd5286ef10a17a1d156ca13f1c2baaaae09b))
+* **deps:** update golang to 1.27.5 and pin Alpine 3.24 ([#1196](https://github.com/grafana/plugin-validator/issues/1196)) ([fdd44d1](https://github.com/grafana/plugin-validator/commit/fdd44d1614cbb8480755c3ab61d44295a700371a))
+* **deps:** update module golang.org/x/mod to v0.44.0 ([#1208](https://github.com/grafana/plugin-validator/issues/1208)) ([5e92bdb](https://github.com/grafana/plugin-validator/commit/5e92bdb3f23638dc58ff895b14076897f2e096c2))
+* **deps:** update module golang.org/x/vuln to v1.11.0 ([#1209](https://github.com/grafana/plugin-validator/issues/1209)) ([5d38535](https://github.com/grafana/plugin-validator/commit/5d38535fdf0a11b100ad7e097a42a8aa6d738b65))
+
 ## [0.57.4](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.3...plugin-validator/v0.57.4) (2026-12-09)
 
 
