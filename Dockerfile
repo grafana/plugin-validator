@@ -10,7 +10,7 @@ ARG SEMGREP_VERSION=1.187.0
 # Pinned to Alpine 3.24 because the nodejs/npm installs below need Node 24.
 # Alpine 3.25 only ships nodejs 26 and npm 12, so 'nodejs=~24' cannot resolve there.
 # TODO: move to Alpine 3.25 and Node 26 (here and in the release workflows), then drop the alpine3.24 suffix.
-FROM golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968 AS go-base
+FROM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS go-base
 
 FROM go-base AS govulncheck
 
