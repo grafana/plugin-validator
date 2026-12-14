@@ -58,7 +58,7 @@ func TestParseCalledFindings_EmptyStream(t *testing.T) {
 func TestGoRequirementDetail_ReportsHigherRequirement(t *testing.T) {
 	stderr := "go: module example.com/dependency requires go >= 1.28 (running go 1.27.1; GOTOOLCHAIN=local)"
 	got := goRequirementDetail(stderr, "go1.27.1")
-	want := "Plugin source requires Go 1.28 or later; this validator supports Go 1.27.1. The source scan was skipped until the validator is updated. Backend binaries are still scanned."
+	want := "Plugin source requires Go 1.28 or later; this validator supports Go 1.27.1. The source scan was skipped until the validator is updated. Backend binary scans use the Go version the plugin was built with and are not affected."
 	if got != want {
 		t.Fatalf("goRequirementDetail() = %q, want %q", got, want)
 	}
@@ -106,10 +106,7 @@ func TestRunGovulncheckJSON_UsesLocalToolchainForFutureGoDirective(t *testing.T)
 	if failure == nil {
 		t.Fatal("runGovulncheckJSON() reported success for an unsupported Go directive")
 	}
-	if failure.rule != govulncheckToolchainUnsupported {
-		t.Fatalf("runGovulncheckJSON() rule = %q, want %q", failure.rule.Name, govulncheckToolchainUnsupported.Name)
-	}
-	detail := failure.detail
+	detail := goRequirementDetail(failure.stderr, localGoVersion())
 	if !strings.Contains(detail, "Plugin source requires Go "+futureGoVersion+" or later") {
 		t.Fatalf("runGovulncheckJSON() detail = %q", detail)
 	}
@@ -713,6 +710,112 @@ exit 1
 	}
 	if !strings.Contains(d.Detail, "Plugin source requires Go 99.0.0 or later") {
 		t.Errorf("unexpected detail %q", d.Detail)
+	}
+}
+
+// The source scan is skipped because the plugin needs a newer Go, but the
+// backend binary is still scanned and its findings still count as plugin issues.
+func TestRun_SkippedSourceScanStillReportsVulnerableBinary(t *testing.T) {
+	binDir := t.TempDir()
+	fakeGovulncheck := filepath.Join(binDir, "govulncheck")
+	err := os.WriteFile(fakeGovulncheck, []byte(`#!/bin/sh
+if [ "$1" = "-mode=binary" ]; then
+  printf '{"finding":{"osv":"GO-2026-BINSTD","fixed_version":"v1.27.5","trace":[{"module":"stdlib","version":"v1.27.4","package":"net/http"}]}}\n'
+  exit 0
+fi
+printf 'go: go.mod requires go >= 99.0.0 (running go 1.27.4; GOTOOLCHAIN=local)\n' >&2
+exit 1
+`), 0o755)
+	if err != nil {
+		t.Fatalf("write fake govulncheck: %v", err)
+	}
+	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	sourceDir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(sourceDir, "go.mod"), []byte("module example.com/plugin\n\ngo 99.0.0\n"), 0o644); err != nil {
+		t.Fatalf("write go.mod: %v", err)
+	}
+	archiveDir := t.TempDir()
+	writeCurrentTestBinary(t, filepath.Join(archiveDir, "test-plugin_linux_amd64"))
+
+	var diagnostics []analysis.Diagnostic
+	pass := &analysis.Pass{
+		AnalyzerName: Analyzer.Name,
+		ResultOf: map[*analysis.Analyzer]any{
+			sourcecode.Analyzer: sourceDir,
+			archive.Analyzer:    archiveDir,
+			nestedmetadata.Analyzer: nestedmetadata.Metadatamap{
+				nestedmetadata.MainPluginJson: metadata.Metadata{Executable: "test-plugin"},
+			},
+		},
+		Report: func(_ string, d analysis.Diagnostic) {
+			diagnostics = append(diagnostics, d)
+		},
+	}
+
+	if _, err := Analyzer.Run(pass); err != nil {
+		t.Fatalf("run returned error: %v", err)
+	}
+	if len(diagnostics) != 2 {
+		t.Fatalf("expected 2 diagnostics, got %d (%v)", len(diagnostics), diagnostics)
+	}
+	if diagnostics[0].Name != govulncheckToolchainUnsupported.Name {
+		t.Fatalf("expected %q first, got %q", govulncheckToolchainUnsupported.Name, diagnostics[0].Name)
+	}
+	bin := diagnostics[1]
+	if bin.Name != govulncheckIssueFound.Name {
+		t.Fatalf("expected %q for the binary, got %q", govulncheckIssueFound.Name, bin.Name)
+	}
+	if !strings.Contains(bin.Title, "binary scan reports 1") {
+		t.Errorf("expected binary scan title, got %q", bin.Title)
+	}
+	if !strings.Contains(bin.Detail, "Update Go toolchain to 1.27.5 or later (GO-2026-BINSTD)") {
+		t.Errorf("expected stdlib fix hint for the binary, got %q", bin.Detail)
+	}
+}
+
+// A binary scan failure stays a scan failure even when its stderr matches the
+// Go requirement pattern. Only the source scan can be skipped as unsupported.
+func TestRun_BinaryScanGoRequirementFailureStaysError(t *testing.T) {
+	binDir := t.TempDir()
+	fakeGovulncheck := filepath.Join(binDir, "govulncheck")
+	err := os.WriteFile(fakeGovulncheck, []byte(`#!/bin/sh
+printf 'go: requires go >= 99.0.0 (running go 1.27.4; GOTOOLCHAIN=local)\n' >&2
+exit 1
+`), 0o755)
+	if err != nil {
+		t.Fatalf("write fake govulncheck: %v", err)
+	}
+	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	archiveDir := t.TempDir()
+	writeCurrentTestBinary(t, filepath.Join(archiveDir, "test-plugin_linux_amd64"))
+
+	var diagnostics []analysis.Diagnostic
+	pass := &analysis.Pass{
+		AnalyzerName: Analyzer.Name,
+		ResultOf: map[*analysis.Analyzer]any{
+			archive.Analyzer: archiveDir,
+			nestedmetadata.Analyzer: nestedmetadata.Metadatamap{
+				nestedmetadata.MainPluginJson: metadata.Metadata{Executable: "test-plugin"},
+			},
+		},
+		Report: func(_ string, d analysis.Diagnostic) {
+			diagnostics = append(diagnostics, d)
+		},
+	}
+
+	if _, err := Analyzer.Run(pass); err != nil {
+		t.Fatalf("run returned error: %v", err)
+	}
+	if len(diagnostics) != 1 {
+		t.Fatalf("expected 1 diagnostic, got %d (%v)", len(diagnostics), diagnostics)
+	}
+	if diagnostics[0].Name != govulncheckScanFailed.Name {
+		t.Fatalf("expected %q, got %q", govulncheckScanFailed.Name, diagnostics[0].Name)
+	}
+	if diagnostics[0].Severity != analysis.Error {
+		t.Errorf("expected error severity, got %q", diagnostics[0].Severity)
 	}
 }
 

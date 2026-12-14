@@ -60,17 +60,8 @@ var Analyzer = &analysis.Analyzer{
 }
 
 type scanFailure struct {
-	rule   *analysis.Rule
 	detail string
-}
-
-// failureTitle returns "<scan> skipped" when the plugin needs a newer Go than
-// the validator has, and "<scan> failed" for every other failure.
-func failureTitle(scan string, f *scanFailure) string {
-	if f.rule == govulncheckToolchainUnsupported {
-		return scan + " skipped"
-	}
-	return scan + " failed"
+	stderr string
 }
 
 type vulnInfo struct {
@@ -132,10 +123,21 @@ func run(pass *analysis.Pass) (interface{}, error) {
 			}
 			if failure != nil {
 				scanFailures++
+				// Only the source scan loads the plugin's module with the
+				// validator's toolchain, so only it can need a newer Go.
+				if detail := goRequirementDetail(failure.stderr, localGoVersion()); detail != "" {
+					pass.ReportResult(
+						pass.AnalyzerName,
+						govulncheckToolchainUnsupported,
+						"govulncheck source scan skipped",
+						detail,
+					)
+					continue
+				}
 				pass.ReportResult(
 					pass.AnalyzerName,
-					failure.rule,
-					failureTitle("govulncheck source scan", failure),
+					govulncheckScanFailed,
+					"govulncheck source scan failed",
 					failure.detail,
 				)
 				continue
@@ -190,8 +192,8 @@ func run(pass *analysis.Pass) (interface{}, error) {
 			scanFailures++
 			pass.ReportResult(
 				pass.AnalyzerName,
-				failure.rule,
-				fmt.Sprintf("%s for %s", failureTitle("govulncheck binary scan", failure), filepath.Base(binaryPath)),
+				govulncheckScanFailed,
+				fmt.Sprintf("govulncheck binary scan failed for %s", filepath.Base(binaryPath)),
 				failure.detail,
 			)
 			continue
@@ -249,10 +251,7 @@ func runGovulncheckJSON(govulncheckBin, dir, target string, args ...string) ([]b
 		}
 		if exitErr.ExitCode() != 3 {
 			logme.DebugFln("govulncheck scan failed for %s: %v (stderr: %s)", target, err, stderr.String())
-			if detail := goRequirementDetail(stderr.String(), localGoVersion()); detail != "" {
-				return nil, &scanFailure{rule: govulncheckToolchainUnsupported, detail: detail}, nil
-			}
-			return nil, &scanFailure{rule: govulncheckScanFailed, detail: scanFailureDetail(target, stderr.String(), err)}, nil
+			return nil, &scanFailure{detail: scanFailureDetail(target, stderr.String(), err), stderr: stderr.String()}, nil
 		}
 	}
 	return stdout.Bytes(), nil, nil
@@ -373,7 +372,7 @@ func goRequirementDetail(stderr, supportedVersion string) string {
 	if supported == "" || semver.Compare("v"+supported, required) >= 0 {
 		return ""
 	}
-	return fmt.Sprintf("Plugin source requires Go %s or later; this validator supports Go %s. The source scan was skipped until the validator is updated. Backend binaries are still scanned.", matches[1], supported)
+	return fmt.Sprintf("Plugin source requires Go %s or later; this validator supports Go %s. The source scan was skipped until the validator is updated. Backend binary scans use the Go version the plugin was built with and are not affected.", matches[1], supported)
 }
 
 func scanFailureDetail(target, stderr string, err error) string {
@@ -522,7 +521,7 @@ func reportValidatorToolchainFindings(pass *analysis.Pass, stdlib *depGroup) {
 		govulncheckValidatorToolchainOutdated,
 		fmt.Sprintf("The validator's Go toolchain has %d known stdlib vulnerabilit%s", len(stdlib.ids), pluralY(len(stdlib.ids))),
 		fmt.Sprintf(
-			"The source scan ran with the validator's %s, which is fixed in Go %s (%s). This is not a problem in your plugin and goes away when the validator is updated. Your backend binary is scanned separately for the Go version it was built with.",
+			"The source scan ran with the validator's %s, which is fixed in Go %s (%s). This is not a problem in your plugin and goes away when the validator is updated. Backend binary scans use the Go version the plugin was built with.",
 			toolchain, goToolchainVersion(stdlib.fixedVersion), strings.Join(stdlib.ids, ", "),
 		),
 	)
