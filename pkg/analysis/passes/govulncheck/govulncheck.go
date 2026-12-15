@@ -32,18 +32,36 @@ var (
 	govulncheckScanFailed    = &analysis.Rule{Name: "govulncheck-scan-failed", Severity: analysis.Error}
 	govulncheckIssueFound    = &analysis.Rule{Name: "govulncheck-issue-found", Severity: analysis.Warning}
 	govulncheckNoIssuesFound = &analysis.Rule{Name: "govulncheck-no-issues-found", Severity: analysis.OK}
+
+	// The source scan runs on the validator's own Go toolchain, so its stdlib
+	// findings and Go version requirements describe the validator, not the
+	// plugin. The binary scan checks the Go the plugin was actually built with.
+	govulncheckValidatorToolchainOutdated = &analysis.Rule{Name: "govulncheck-validator-toolchain-outdated", Severity: analysis.Warning}
+	govulncheckToolchainUnsupported       = &analysis.Rule{Name: "govulncheck-toolchain-unsupported", Severity: analysis.Warning}
 )
 
 var Analyzer = &analysis.Analyzer{
 	Name:     "govulncheck",
 	Requires: []*analysis.Analyzer{archive.Analyzer, nestedmetadata.Analyzer, sourcecode.Analyzer},
 	Run:      run,
-	Rules:    []*analysis.Rule{govulncheckNotInstalled, govulncheckScanFailed, govulncheckIssueFound, govulncheckNoIssuesFound},
+	Rules: []*analysis.Rule{
+		govulncheckNotInstalled,
+		govulncheckScanFailed,
+		govulncheckIssueFound,
+		govulncheckNoIssuesFound,
+		govulncheckValidatorToolchainOutdated,
+		govulncheckToolchainUnsupported,
+	},
 	ReadmeInfo: analysis.ReadmeInfo{
 		Name:         "Go Vulnerability Checker",
 		Description:  "Scans Go backend source and plugin backend binaries for known vulnerabilities (govulncheck).",
 		Dependencies: "[govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck), `sourceCodeUri` for source scans",
 	},
+}
+
+type scanFailure struct {
+	detail string
+	stderr string
 }
 
 type vulnInfo struct {
@@ -92,7 +110,7 @@ func run(pass *analysis.Pass) (interface{}, error) {
 		}
 		sourceFindings := make(map[string]*vulnInfo)
 		for _, moduleDir := range moduleDirs {
-			stdout, ok, failureDetail, err := runGovulncheckJSON(govulncheckBin, moduleDir, moduleDir, "-json", "./...")
+			stdout, failure, err := runGovulncheckJSON(govulncheckBin, moduleDir, moduleDir, "-json", "./...")
 			if err != nil {
 				scanFailures++
 				pass.ReportResult(
@@ -103,13 +121,24 @@ func run(pass *analysis.Pass) (interface{}, error) {
 				)
 				continue
 			}
-			if !ok {
+			if failure != nil {
 				scanFailures++
+				// Only the source scan loads the plugin's module with the
+				// validator's toolchain, so only it can need a newer Go.
+				if detail := goRequirementDetail(failure.stderr, localGoVersion()); detail != "" {
+					pass.ReportResult(
+						pass.AnalyzerName,
+						govulncheckToolchainUnsupported,
+						"govulncheck source scan skipped",
+						detail,
+					)
+					continue
+				}
 				pass.ReportResult(
 					pass.AnalyzerName,
 					govulncheckScanFailed,
 					"govulncheck source scan failed",
-					failureDetail,
+					failure.detail,
 				)
 				continue
 			}
@@ -148,7 +177,7 @@ func run(pass *analysis.Pass) (interface{}, error) {
 		return nil, nil
 	}
 	for _, binaryPath := range binaryPaths {
-		stdout, ok, failureDetail, err := runGovulncheckJSON(govulncheckBin, "", filepath.Base(binaryPath), "-mode=binary", "-json", binaryPath)
+		stdout, failure, err := runGovulncheckJSON(govulncheckBin, "", filepath.Base(binaryPath), "-mode=binary", "-json", binaryPath)
 		if err != nil {
 			scanFailures++
 			pass.ReportResult(
@@ -159,13 +188,13 @@ func run(pass *analysis.Pass) (interface{}, error) {
 			)
 			continue
 		}
-		if !ok {
+		if failure != nil {
 			scanFailures++
 			pass.ReportResult(
 				pass.AnalyzerName,
 				govulncheckScanFailed,
 				fmt.Sprintf("govulncheck binary scan failed for %s", filepath.Base(binaryPath)),
-				failureDetail,
+				failure.detail,
 			)
 			continue
 		}
@@ -203,7 +232,7 @@ func run(pass *analysis.Pass) (interface{}, error) {
 	return nil, nil
 }
 
-func runGovulncheckJSON(govulncheckBin, dir, target string, args ...string) ([]byte, bool, string, error) {
+func runGovulncheckJSON(govulncheckBin, dir, target string, args ...string) ([]byte, *scanFailure, error) {
 	cmd := exec.Command(govulncheckBin, args...)
 	cmd.Dir = dir
 	cmd.Env = withLocalToolchain(os.Environ())
@@ -218,17 +247,14 @@ func runGovulncheckJSON(govulncheckBin, dir, target string, args ...string) ([]b
 		exitErr, isExit := err.(*exec.ExitError)
 		if !isExit {
 			logme.ErrorF("Error running govulncheck for %s: %v (stderr: %s)", target, err, stderr.String())
-			return nil, false, "", err
+			return nil, nil, err
 		}
 		if exitErr.ExitCode() != 3 {
 			logme.DebugFln("govulncheck scan failed for %s: %v (stderr: %s)", target, err, stderr.String())
-			if detail := goRequirementDetail(stderr.String(), localGoVersion()); detail != "" {
-				return nil, false, detail, nil
-			}
-			return nil, false, scanFailureDetail(target, stderr.String(), err), nil
+			return nil, &scanFailure{detail: scanFailureDetail(target, stderr.String(), err), stderr: stderr.String()}, nil
 		}
 	}
-	return stdout.Bytes(), true, "", nil
+	return stdout.Bytes(), nil, nil
 }
 
 // parseCalledFindings decodes the govulncheck `-json` NDJSON stream and
@@ -346,7 +372,7 @@ func goRequirementDetail(stderr, supportedVersion string) string {
 	if supported == "" || semver.Compare("v"+supported, required) >= 0 {
 		return ""
 	}
-	return fmt.Sprintf("Plugin source requires Go %s or later; this validator supports Go %s.", matches[1], supported)
+	return fmt.Sprintf("Plugin source requires Go %s or later; this validator supports Go %s. The source scan was skipped until the validator is updated. Backend binary scans use the Go version the plugin was built with and are not affected.", matches[1], supported)
 }
 
 func scanFailureDetail(target, stderr string, err error) string {
@@ -460,28 +486,44 @@ func reportSourceFindings(pass *analysis.Pass, findings map[string]*vulnInfo) {
 		return
 	}
 	modGroups, stdlibGroup := splitGroups(groupByDep(findings))
-	var lines []string
 	if stdlibGroup != nil {
-		lines = append(lines, "Update Go toolchain to "+goToolchainVersion(stdlibGroup.fixedVersion)+" or later ("+strings.Join(stdlibGroup.ids, ", ")+")")
+		reportValidatorToolchainFindings(pass, stdlibGroup)
 	}
-	if len(modGroups) > 0 {
-		if len(lines) > 0 {
-			lines = append(lines, "")
-		}
-		lines = append(lines, "Update the following dependencies:")
-		for _, g := range modGroups {
-			lines = append(lines, "• "+depVersion(g)+" ("+strings.Join(g.ids, ", ")+")")
-		}
+	if len(modGroups) == 0 {
+		return
 	}
-	if len(lines) > 0 {
-		lines = append(lines, "")
+	lines := []string{"Update the following dependencies:"}
+	vulnCount := 0
+	for _, g := range modGroups {
+		lines = append(lines, "• "+depVersion(g)+" ("+strings.Join(g.ids, ", ")+")")
+		vulnCount += len(g.ids)
 	}
-	lines = append(lines, "Run `govulncheck ./...` in your plugin source for full details.")
+	lines = append(lines, "", "Run `govulncheck ./...` in your plugin source for full details.")
 	pass.ReportResult(
 		pass.AnalyzerName,
 		govulncheckIssueFound,
-		fmt.Sprintf("govulncheck source scan reports %d reachable vulnerabilit%s", len(findings), pluralY(len(findings))),
+		fmt.Sprintf("govulncheck source scan reports %d reachable vulnerabilit%s", vulnCount, pluralY(vulnCount)),
 		strings.Join(lines, "\n"),
+	)
+}
+
+// reportValidatorToolchainFindings reports stdlib findings from the source
+// scan. They come from the Go toolchain inside the validator, so the plugin
+// author cannot fix them. Stdlib vulnerabilities in the plugin's own build are
+// caught by the binary scan, which reads the Go version from the binary.
+func reportValidatorToolchainFindings(pass *analysis.Pass, stdlib *depGroup) {
+	toolchain := "its Go toolchain"
+	if v := localGoVersion(); v != "" {
+		toolchain = v
+	}
+	pass.ReportResult(
+		pass.AnalyzerName,
+		govulncheckValidatorToolchainOutdated,
+		fmt.Sprintf("The validator's Go toolchain has %d known stdlib vulnerabilit%s", len(stdlib.ids), pluralY(len(stdlib.ids))),
+		fmt.Sprintf(
+			"The source scan ran with the validator's %s, which is fixed in Go %s (%s). This is not a problem in your plugin and goes away when the validator is updated. Backend binary scans use the Go version the plugin was built with.",
+			toolchain, goToolchainVersion(stdlib.fixedVersion), strings.Join(stdlib.ids, ", "),
+		),
 	)
 }
 
@@ -523,8 +565,13 @@ func groupByDep(findings map[string]*vulnInfo) []depGroup {
 	byModule := make(map[string]*depGroup)
 	for _, info := range findings {
 		mod := info.module
-		if mod == "" || mod == "std" {
+		switch mod {
+		case "std":
 			mod = "stdlib"
+		case "":
+			// Not stdlib: an unattributed finding must stay a plugin issue
+			// rather than be filed under the validator's toolchain.
+			mod = "unknown module"
 		}
 		g, ok := byModule[mod]
 		if !ok {
