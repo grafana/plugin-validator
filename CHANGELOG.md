@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.57.6](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.5...plugin-validator/v0.57.6) (2026-12-15)
+
+
+### 🐛 Bug Fixes
+
+* **govulncheck:** stop reporting the validator's own toolchain as plugin issues ([#1211](https://github.com/grafana/plugin-validator/issues/1211)) ([6b43e04](https://github.com/grafana/plugin-validator/commit/6b43e041fcd8a65694e645406007a52db1538525))
+
+
+### 🔧 Chores
+
+* **deps:** update anthropics/claude-code-action action to v1.0.298 ([#1213](https://github.com/grafana/plugin-validator/issues/1213)) ([2cbd10a](https://github.com/grafana/plugin-validator/commit/2cbd10a9c74e8e40343faa47589a37610623f3c7))
+* **deps:** update dependency @grafana/plugin-docs-cli to v1.3.1 ([#1206](https://github.com/grafana/plugin-validator/issues/1206)) ([d5cab5e](https://github.com/grafana/plugin-validator/commit/d5cab5e6d3952c17908c403962dfb745850c36e9))
+* **deps:** update go module directive to v1.27.5 ([#1203](https://github.com/grafana/plugin-validator/issues/1203)) ([35a6442](https://github.com/grafana/plugin-validator/commit/35a64427167095fe0af65097a1127ab68634025e))
+* **deps:** update golang docker tag to v1.27.5 [security] ([#1194](https://github.com/grafana/plugin-validator/issues/1194)) ([f51dea8](https://github.com/grafana/plugin-validator/commit/f51dea84cc7a10505c85532ad2f3a101e5c9f748))
+* **deps:** update googleapis/release-please-action action to v5.0.2 ([#1204](https://github.com/grafana/plugin-validator/issues/1204)) ([b3530ab](https://github.com/grafana/plugin-validator/commit/b3530abd3fa5b040210aa2f6177bec9c3e62fd98))
+* **deps:** update module github.com/modelcontextprotocol/go-sdk to v1.9.1 ([#1205](https://github.com/grafana/plugin-validator/issues/1205)) ([714affc](https://github.com/grafana/plugin-validator/commit/714affc68ec2e0c58d82aca038be15cfa61fa323))
+* **deps:** update module google.golang.org/genai to v1.82.0 ([#1210](https://github.com/grafana/plugin-validator/issues/1210)) ([45553d5](https://github.com/grafana/plugin-validator/commit/45553d53a3bf05e3e014b461e5f1b3d904a53000))
+
 ## [0.57.5](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.4...plugin-validator/v0.57.5) (2026-12-14)
 
 
