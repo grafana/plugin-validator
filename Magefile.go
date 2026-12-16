@@ -115,7 +115,7 @@ func buildCommand(command string, arch string) error {
 	log.Printf("Building %s/%s\n", arch, command)
 	outDir := fmt.Sprintf("./bin/%s/%s", arch, command)
 	cmdDir := fmt.Sprintf("./pkg/cmd/%s", command)
-	if err := sh.RunWith(env, "go", "build", "-o", outDir, cmdDir); err != nil {
+	if err := sh.RunWith(env, "go", "build", "-ldflags", "-s -w", "-o", outDir, cmdDir); err != nil {
 		return err
 	}
 
