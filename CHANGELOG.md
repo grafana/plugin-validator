@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.57.7](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.6...plugin-validator/v0.57.7) (2026-12-16)
+
+
+### 🐛 Bug Fixes
+
+* **docker:** drop build tools and alpine npm from the image ([#1216](https://github.com/grafana/plugin-validator/issues/1216)) ([e5d46d3](https://github.com/grafana/plugin-validator/commit/e5d46d35a331eea0c88006a522764fc2e05657b3))
+
+
+### 🔧 Chores
+
+* **deps:** update dependency tar to v8.1.8 ([#1214](https://github.com/grafana/plugin-validator/issues/1214)) ([c41a41e](https://github.com/grafana/plugin-validator/commit/c41a41eba0c3e507eeea50bf2e24e9c7eaba89b7))
+
 ## [0.57.6](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.5...plugin-validator/v0.57.6) (2026-12-15)
 
 
