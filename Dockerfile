@@ -18,7 +18,7 @@ FROM go-base AS go-tools
 # dependencies come from go.mod and go.sum.
 WORKDIR /src
 COPY go.mod go.sum ./
-RUN GOTOOLCHAIN=local CGO_ENABLED=0 go build -o /go/bin/govulncheck golang.org/x/vuln/cmd/govulncheck
+RUN GOTOOLCHAIN=local CGO_ENABLED=0 go build -ldflags "-s -w" -o /go/bin/govulncheck golang.org/x/vuln/cmd/govulncheck
 COPY scripts/govulncheck-probe.sh /tmp/govulncheck-probe.sh
 RUN sh /tmp/govulncheck-probe.sh /go/bin/govulncheck
 
@@ -27,7 +27,7 @@ RUN sh /tmp/govulncheck-probe.sh /go/bin/govulncheck
 # prebuilt release binary.
 RUN GOSEC_VERSION="$(go list -m -f '{{.Version}}' github.com/securego/gosec/v2)" && \
     GOTOOLCHAIN=local CGO_ENABLED=0 go build \
-      -ldflags "-X main.Version=${GOSEC_VERSION#v} -X main.GitTag=${GOSEC_VERSION}" \
+      -ldflags "-s -w -X main.Version=${GOSEC_VERSION#v} -X main.GitTag=${GOSEC_VERSION}" \
       -o /go/bin/gosec github.com/securego/gosec/v2/cmd/gosec
 
 FROM go-base AS builder
@@ -86,14 +86,16 @@ ENV PATH="/usr/local/go/bin:${PATH}"
 # apk upgrade picks up Alpine security fixes for packages that come with the
 # base image (zlib, busybox). Alpine's npm package is swapped for a pinned npm
 # so its bundled dependencies (tar and others) follow NPM_VERSION. The C
-# toolchain and Python headers are only kept while semgrep installs.
+# toolchain, Python headers and pip are only kept while semgrep installs, and
+# binutils strips the debug symbols from semgrep-core before it goes.
 RUN apk upgrade --no-cache && \
-    apk add --no-cache git ca-certificates curl python3 py3-pip clamav 'nodejs=~24' npm && \
+    apk add --no-cache git ca-certificates curl python3 clamav 'nodejs=~24' npm && \
     npm install -g --no-fund --no-audit "npm@${NPM_VERSION}" && \
     apk del npm && \
     rm -rf /root/.npm && \
-    apk add --no-cache --virtual .semgrep-build alpine-sdk python3-dev && \
-    python3 -m pip install semgrep==${SEMGREP_VERSION} --ignore-installed --break-system-packages --no-cache-dir && \
+    apk add --no-cache --virtual .semgrep-build alpine-sdk python3-dev py3-pip && \
+    python3 -m pip install semgrep==${SEMGREP_VERSION} --ignore-installed --break-system-packages --no-cache-dir --no-compile && \
+    find /usr/lib/python3* -path '*/semgrep/bin/semgrep-core' -type f -exec strip {} + && \
     apk del .semgrep-build
 RUN update-ca-certificates
 RUN freshclam
@@ -102,6 +104,6 @@ COPY --from=go-tools /go/bin/govulncheck /go/bin/gosec /usr/local/bin/
 
 
 WORKDIR /app
-COPY --from=builder /go/src/github.com/grafana/plugin-validator/bin bin
+COPY --from=builder /go/src/github.com/grafana/plugin-validator/bin/linux_amd64/plugincheck2 bin/linux_amd64/plugincheck2
 COPY --from=builder /go/src/github.com/grafana/plugin-validator/config config
 ENTRYPOINT ["/app/bin/linux_amd64/plugincheck2"]
