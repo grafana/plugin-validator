@@ -2,8 +2,8 @@ ARG GOLANGCI_LINT_VERSION=v2.14.0
 # SHA256 of golangci-lint-${GOLANGCI_LINT_VERSION#v}-linux-amd64.tar.gz from the upstream checksums file.
 # Update whenever GOLANGCI_LINT_VERSION changes.
 ARG GOLANGCI_LINT_SHA256=ab90aeb7b066f92a33415b638a50fe5344bbb75a0d32ad30cc248d88f81032ab
-# renovate: datasource=github-releases depName=securego/gosec
-ARG GOSEC_VERSION=v2.30.0
+# renovate: datasource=npm depName=npm
+ARG NPM_VERSION=11.21.3
 # renovate: datasource=pypi depName=semgrep
 ARG SEMGREP_VERSION=1.187.0
 
@@ -12,7 +12,7 @@ ARG SEMGREP_VERSION=1.187.0
 # TODO: move to Alpine 3.25 and Node 26 (here and in the release workflows), then drop the alpine3.24 suffix.
 FROM golang:1.27.5-alpine3.24@sha256:73ccbb50bd7aee45389a12248d61e76f144a841429551fd6208201b535b09868 AS go-base
 
-FROM go-base AS govulncheck
+FROM go-base AS go-tools
 
 # govulncheck is a tool directive in go.mod, so its version and its
 # dependencies come from go.mod and go.sum.
@@ -22,11 +22,18 @@ RUN GOTOOLCHAIN=local CGO_ENABLED=0 go build -o /go/bin/govulncheck golang.org/x
 COPY scripts/govulncheck-probe.sh /tmp/govulncheck-probe.sh
 RUN sh /tmp/govulncheck-probe.sh /go/bin/govulncheck
 
+# gosec is also a tool directive in go.mod, so it is built with this image's Go
+# toolchain and the x/net and other versions go.mod pins, instead of the
+# prebuilt release binary.
+RUN GOSEC_VERSION="$(go list -m -f '{{.Version}}' github.com/securego/gosec/v2)" && \
+    GOTOOLCHAIN=local CGO_ENABLED=0 go build \
+      -ldflags "-X main.Version=${GOSEC_VERSION#v} -X main.GitTag=${GOSEC_VERSION}" \
+      -o /go/bin/gosec github.com/securego/gosec/v2/cmd/gosec
+
 FROM go-base AS builder
 
 ARG GOLANGCI_LINT_VERSION
 ARG GOLANGCI_LINT_SHA256
-ARG GOSEC_VERSION
 ARG SEMGREP_VERSION
 
 WORKDIR /go/src/github.com/grafana/plugin-validator
@@ -57,10 +64,7 @@ RUN set -eux; \
     mv "/tmp/golangci-lint-${VER}-linux-amd64/golangci-lint" "$(go env GOPATH)/bin/golangci-lint"; \
     rm -rf /tmp/golangci-lint.tar.gz "/tmp/golangci-lint-${VER}-linux-amd64"
 
-RUN curl -sfL https://raw.githubusercontent.com/securego/gosec/master/install.sh | \
-    sh -s -- -b /usr/local/bin ${GOSEC_VERSION}
-
-COPY --from=govulncheck /go/bin/govulncheck /usr/local/bin/govulncheck
+COPY --from=go-tools /go/bin/govulncheck /go/bin/gosec /usr/local/bin/
 
 RUN python3 -m pip install semgrep==${SEMGREP_VERSION} --ignore-installed --break-system-packages
 
@@ -70,7 +74,7 @@ RUN mage -v build:ci
 
 FROM go-base
 
-ARG GOSEC_VERSION
+ARG NPM_VERSION
 ARG SEMGREP_VERSION
 
 # govulncheck source mode shells out to the Go command to load packages.
@@ -79,16 +83,22 @@ ARG SEMGREP_VERSION
 # repo and can drift ahead of the toolchain govulncheck was built with,
 # causing "source-processing packages" / "go list" version-mismatch failures.
 ENV PATH="/usr/local/go/bin:${PATH}"
-RUN apk add --no-cache git ca-certificates curl wget python3 python3-dev py3-pip alpine-sdk clamav 'nodejs=~24' npm
+# apk upgrade picks up Alpine security fixes for packages that come with the
+# base image (zlib, busybox). Alpine's npm package is swapped for a pinned npm
+# so its bundled dependencies (tar and others) follow NPM_VERSION. The C
+# toolchain and Python headers are only kept while semgrep installs.
+RUN apk upgrade --no-cache && \
+    apk add --no-cache git ca-certificates curl python3 py3-pip clamav 'nodejs=~24' npm && \
+    npm install -g --no-fund --no-audit "npm@${NPM_VERSION}" && \
+    apk del npm && \
+    rm -rf /root/.npm && \
+    apk add --no-cache --virtual .semgrep-build alpine-sdk python3-dev && \
+    python3 -m pip install semgrep==${SEMGREP_VERSION} --ignore-installed --break-system-packages --no-cache-dir && \
+    apk del .semgrep-build
 RUN update-ca-certificates
 RUN freshclam
 
-RUN curl -sfL https://raw.githubusercontent.com/securego/gosec/master/install.sh | sh -s -- -b /usr/local/bin ${GOSEC_VERSION}
-
-COPY --from=govulncheck /go/bin/govulncheck /usr/local/bin/govulncheck
-
-# install semgrep
-RUN python3 -m pip install semgrep==${SEMGREP_VERSION} --ignore-installed --break-system-packages --no-cache-dir
+COPY --from=go-tools /go/bin/govulncheck /go/bin/gosec /usr/local/bin/
 
 
 WORKDIR /app
