@@ -3,7 +3,7 @@ ARG GOLANGCI_LINT_VERSION=v2.14.0
 # Update whenever GOLANGCI_LINT_VERSION changes.
 ARG GOLANGCI_LINT_SHA256=ab90aeb7b066f92a33415b638a50fe5344bbb75a0d32ad30cc248d88f81032ab
 # renovate: datasource=npm depName=npm
-ARG NPM_VERSION=11.21.3
+ARG NPM_VERSION=12.2.3
 # renovate: datasource=pypi depName=semgrep
 ARG SEMGREP_VERSION=1.187.0
 
