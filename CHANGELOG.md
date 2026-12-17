@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.57.8](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.7...plugin-validator/v0.57.8) (2026-12-17)
+
+
+### 🔧 Chores
+
+* **deps:** update dependency npm to v12 ([#1217](https://github.com/grafana/plugin-validator/issues/1217)) ([b69a4df](https://github.com/grafana/plugin-validator/commit/b69a4df40ddc1180524034204fed12ef0cfc30ba))
+
 ## [0.57.7](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.6...plugin-validator/v0.57.7) (2026-12-16)
 
 
