@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.57.8](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.7...plugin-validator/v0.57.8) (2026-12-22)
+
+
+### 🔧 Chores
+
+* **deps:** update dependency npm to v12 ([#1217](https://github.com/grafana/plugin-validator/issues/1217)) ([b69a4df](https://github.com/grafana/plugin-validator/commit/b69a4df40ddc1180524034204fed12ef0cfc30ba))
+* **deps:** update dependency tar to v8.1.10 ([#1227](https://github.com/grafana/plugin-validator/issues/1227)) ([bed5c4b](https://github.com/grafana/plugin-validator/commit/bed5c4b90851d861fd8b64fed3432f37a6cd3536))
+* **deps:** update dependency tar to v8.1.9 ([#1221](https://github.com/grafana/plugin-validator/issues/1221)) ([b21634c](https://github.com/grafana/plugin-validator/commit/b21634c122e6cc73e6d42c67b7d6c7bb58acc7bb))
+* **deps:** update github.com/ossf/osv-schema/bindings/go digest to 40c23c7 ([#1219](https://github.com/grafana/plugin-validator/issues/1219)) ([079bd30](https://github.com/grafana/plugin-validator/commit/079bd303e2cefb494f8a6c88cc52525608e02952))
+* **deps:** update github.com/tailscale/hujson digest to 8cf2fc3 ([#1220](https://github.com/grafana/plugin-validator/issues/1220)) ([9eb9cd2](https://github.com/grafana/plugin-validator/commit/9eb9cd2aa0122a256b20218fbf6d09a2b49bb4fe))
+* **deps:** update googleapis/release-please-action action to v5.0.3 ([#1222](https://github.com/grafana/plugin-validator/issues/1222)) ([9039909](https://github.com/grafana/plugin-validator/commit/90399093a9984242de01b101c8ef4dc88c7aa6f8))
+* **deps:** update googleapis/release-please-action action to v5.0.4 ([#1228](https://github.com/grafana/plugin-validator/issues/1228)) ([e443445](https://github.com/grafana/plugin-validator/commit/e44344556d14f61c6f7d960fbcbff52108822652))
+* **deps:** update grafana/shared-workflows/docker-build-push-image action to v1.1 ([#1224](https://github.com/grafana/plugin-validator/issues/1224)) ([8571e9b](https://github.com/grafana/plugin-validator/commit/8571e9b55647def495f65d62176ed3d58f8f86c7))
+* **deps:** update module github.com/google/osv-scanner/v2 to v2.8.0 ([#1225](https://github.com/grafana/plugin-validator/issues/1225)) ([06f9758](https://github.com/grafana/plugin-validator/commit/06f97589263b64f64232d53a56aea918fd316e10))
+* **deps:** update module google.golang.org/genai to v1.84.0 ([#1226](https://github.com/grafana/plugin-validator/issues/1226)) ([bfe169c](https://github.com/grafana/plugin-validator/commit/bfe169c7a22811a12433ab09c5b92cfb52531dcf))
+* **deps:** update module google.golang.org/genai to v1.85.0 ([#1230](https://github.com/grafana/plugin-validator/issues/1230)) ([cdc8afd](https://github.com/grafana/plugin-validator/commit/cdc8afd0c6a19a82f79025e146267adf4febdb2b))
+* **deps:** update peter-evans/create-pull-request action to v8.1.4 ([#1223](https://github.com/grafana/plugin-validator/issues/1223)) ([3053371](https://github.com/grafana/plugin-validator/commit/30533713def0f4261b0773ae7efe8262ebd2e99b))
+* **deps:** update step-security/harden-runner action to v2.24.1 ([#1229](https://github.com/grafana/plugin-validator/issues/1229)) ([fb7b8df](https://github.com/grafana/plugin-validator/commit/fb7b8df077b021e2ad93b5c301177578da4b17a1))
+
 ## [0.57.7](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.6...plugin-validator/v0.57.7) (2026-12-16)
 
 
