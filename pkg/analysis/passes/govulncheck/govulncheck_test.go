@@ -37,10 +37,10 @@ func TestParseCalledFindings_OnlyCounts_Reachable(t *testing.T) {
 	if len(got) != 1 {
 		t.Fatalf("expected 1 called finding, got %d (%v)", len(got), got)
 	}
-	if _, ok := got["GO-2024-AAAA"]; !ok {
+	if _, ok := got[vulnKey{id: "GO-2024-AAAA", module: "example.com/foo"}]; !ok {
 		t.Fatalf("expected GO-2024-AAAA in called set, got %v", got)
 	}
-	if _, ok := got["GO-2024-BBBB"]; ok {
+	if _, ok := got[vulnKey{id: "GO-2024-BBBB", module: "example.com/bar"}]; ok {
 		t.Fatalf("GO-2024-BBBB is module-only and should not be counted")
 	}
 }
@@ -146,7 +146,7 @@ func TestParseCalledFindings_CountsPositionInAnyTraceFrame(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
 	}
-	if _, ok := got["GO-2024-ORDER"]; !ok {
+	if _, ok := got[vulnKey{id: "GO-2024-ORDER"}]; !ok {
 		t.Fatalf("expected GO-2024-ORDER in called set, got %v", got)
 	}
 }
@@ -156,7 +156,7 @@ func TestParseCalledFindings_CapturesFixedVersionAndModule(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse error: %v", err)
 	}
-	info, ok := got["GO-2024-AAAA"]
+	info, ok := got[vulnKey{id: "GO-2024-AAAA", module: "example.com/foo"}]
 	if !ok {
 		t.Fatalf("expected GO-2024-AAAA in result")
 	}
@@ -219,6 +219,92 @@ printf '{"finding":{"osv":"GO-2024-BIN","fixed_version":"v2.0.0","trace":[{"modu
 	}
 	if !strings.Contains(detail, "Update the following dependencies") {
 		t.Errorf("expected dependencies section in detail, got %q", detail)
+	}
+}
+
+func TestRun_BinaryAdvisoryInTwoModulesKeepsEachFixVersion(t *testing.T) {
+	binDir := t.TempDir()
+	fakeGovulncheck := filepath.Join(binDir, "govulncheck")
+	err := os.WriteFile(fakeGovulncheck, []byte(`#!/bin/sh
+printf '{"finding":{"osv":"GO-2026-BOTH","fixed_version":"v0.64.0","trace":[{"module":"golang.org/x/net","version":"v0.62.0"}]}}\n'
+printf '{"finding":{"osv":"GO-2026-BOTH","fixed_version":"v1.26.12","trace":[{"module":"stdlib","version":"v1.26.11"}]}}\n'
+`), 0o755)
+	if err != nil {
+		t.Fatalf("write fake govulncheck: %v", err)
+	}
+	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	archiveDir := t.TempDir()
+	writeCurrentTestBinary(t, filepath.Join(archiveDir, "test-plugin_linux_amd64"))
+
+	var diagnostics []analysis.Diagnostic
+	pass := &analysis.Pass{
+		AnalyzerName: Analyzer.Name,
+		ResultOf: map[*analysis.Analyzer]any{
+			archive.Analyzer: archiveDir,
+			nestedmetadata.Analyzer: nestedmetadata.Metadatamap{
+				nestedmetadata.MainPluginJson: metadata.Metadata{Executable: "test-plugin"},
+			},
+		},
+		Report: func(_ string, d analysis.Diagnostic) {
+			diagnostics = append(diagnostics, d)
+		},
+	}
+
+	if _, err := Analyzer.Run(pass); err != nil {
+		t.Fatalf("run returned error: %v", err)
+	}
+	if len(diagnostics) != 1 {
+		t.Fatalf("expected 1 diagnostic, got %d (%v)", len(diagnostics), diagnostics)
+	}
+	if want := "govulncheck binary scan reports 1 vulnerability"; diagnostics[0].Title != want {
+		t.Errorf("expected title %q, got %q", want, diagnostics[0].Title)
+	}
+	want := "Update Go toolchain to 1.26.12 or later (GO-2026-BOTH)\n\nUpdate the following dependencies:\n• golang.org/x/net v0.64.0 (GO-2026-BOTH)"
+	if diagnostics[0].Detail != want {
+		t.Errorf("expected detail %q, got %q", want, diagnostics[0].Detail)
+	}
+}
+
+func TestRun_SourceAdvisoryInStdlibAndDependencyReportsBoth(t *testing.T) {
+	binDir := t.TempDir()
+	fakeGovulncheck := filepath.Join(binDir, "govulncheck")
+	err := os.WriteFile(fakeGovulncheck, []byte(`#!/bin/sh
+printf '{"finding":{"osv":"GO-2026-BOTH","fixed_version":"v1.27.5","trace":[{"module":"stdlib","version":"v1.27.4","package":"net/http","function":"Get","position":{"filename":"/src/main.go","line":10}}]}}\n'
+printf '{"finding":{"osv":"GO-2026-BOTH","fixed_version":"v0.64.0","trace":[{"module":"golang.org/x/net","version":"v0.62.0","package":"golang.org/x/net/idna","function":"ToASCII","position":{"filename":"/src/main.go","line":20}}]}}\n'
+`), 0o755)
+	if err != nil {
+		t.Fatalf("write fake govulncheck: %v", err)
+	}
+	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
+
+	sourceDir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(sourceDir, "go.mod"), []byte("module example.com/plugin\n\ngo 1.22\n"), 0o644); err != nil {
+		t.Fatalf("write go.mod: %v", err)
+	}
+
+	var diagnostics []analysis.Diagnostic
+	pass := &analysis.Pass{
+		AnalyzerName: Analyzer.Name,
+		ResultOf: map[*analysis.Analyzer]any{
+			sourcecode.Analyzer: sourceDir,
+		},
+		Report: func(_ string, d analysis.Diagnostic) {
+			diagnostics = append(diagnostics, d)
+		},
+	}
+
+	if _, err := Analyzer.Run(pass); err != nil {
+		t.Fatalf("run returned error: %v", err)
+	}
+	if len(diagnostics) != 2 {
+		t.Fatalf("expected 2 diagnostics, got %d (%v)", len(diagnostics), diagnostics)
+	}
+	if diagnostics[0].Name != govulncheckValidatorToolchainOutdated.Name || !strings.Contains(diagnostics[0].Detail, "fixed in Go 1.27.5 (GO-2026-BOTH)") {
+		t.Errorf("expected validator toolchain diagnostic with the stdlib fix, got %v", diagnostics[0])
+	}
+	if diagnostics[1].Name != govulncheckIssueFound.Name || !strings.Contains(diagnostics[1].Detail, "• golang.org/x/net v0.64.0 (GO-2026-BOTH)") {
+		t.Errorf("expected plugin issue with the x/net fix, got %v", diagnostics[1])
 	}
 }
 
