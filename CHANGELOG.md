@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.57.9](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.8...plugin-validator/v0.57.9) (2026-12-24)
+
+
+### 🐛 Bug Fixes
+
+* **govulncheck:** report the right fix version for each module ([#1233](https://github.com/grafana/plugin-validator/issues/1233)) ([5bb4615](https://github.com/grafana/plugin-validator/commit/5bb4615e0344684b70a2cb519f98fe99dd9872a3))
+
+
+### 🔧 Chores
+
+* **deps:** update dependency tar to v8.1.12 ([#1231](https://github.com/grafana/plugin-validator/issues/1231)) ([bc58cfe](https://github.com/grafana/plugin-validator/commit/bc58cfe623c7ca8373f9919280202ec64ded065d))
+
 ## [0.57.8](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.7...plugin-validator/v0.57.8) (2026-12-22)
 
 
