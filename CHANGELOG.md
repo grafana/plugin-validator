@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.57.10](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.9...plugin-validator/v0.57.10) (2026-12-24)
+
+
+### 🔧 Chores
+
+* **deps:** update module github.com/securego/gosec/v2 to v2.31.0 ([#1234](https://github.com/grafana/plugin-validator/issues/1234)) ([de09723](https://github.com/grafana/plugin-validator/commit/de097235b2bb0ae08777293f4d3ca3e8072e4bb3))
+
 ## [0.57.9](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.8...plugin-validator/v0.57.9) (2026-12-24)
 
 
