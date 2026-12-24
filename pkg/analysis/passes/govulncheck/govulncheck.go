@@ -64,6 +64,13 @@ type scanFailure struct {
 	stderr string
 }
 
+// One advisory can affect several modules, each with its own fix version, such
+// as stdlib and golang.org/x/net.
+type vulnKey struct {
+	id     string
+	module string
+}
+
 type vulnInfo struct {
 	id           string
 	module       string
@@ -108,7 +115,7 @@ func run(pass *analysis.Pass) (interface{}, error) {
 			)
 			moduleDirs = nil
 		}
-		sourceFindings := make(map[string]*vulnInfo)
+		sourceFindings := make(map[vulnKey]*vulnInfo)
 		for _, moduleDir := range moduleDirs {
 			stdout, failure, err := runGovulncheckJSON(govulncheckBin, moduleDir, moduleDir, "-json", "./...")
 			if err != nil {
@@ -155,9 +162,9 @@ func run(pass *analysis.Pass) (interface{}, error) {
 				)
 				continue
 			}
-			for id, info := range vulns {
-				if sourceFindings[id] == nil || semver.Compare(info.fixedVersion, sourceFindings[id].fixedVersion) > 0 {
-					sourceFindings[id] = info
+			for key, info := range vulns {
+				if sourceFindings[key] == nil || semver.Compare(info.fixedVersion, sourceFindings[key].fixedVersion) > 0 {
+					sourceFindings[key] = info
 				}
 			}
 		}
@@ -165,7 +172,7 @@ func run(pass *analysis.Pass) (interface{}, error) {
 		reportSourceFindings(pass, sourceFindings)
 	}
 
-	binaryFindings := make(map[string]*vulnInfo)
+	binaryFindings := make(map[vulnKey]*vulnInfo)
 	binaryPaths, err := getBackendBinaries(pass)
 	if err != nil {
 		pass.ReportResult(
@@ -211,9 +218,9 @@ func run(pass *analysis.Pass) (interface{}, error) {
 			)
 			continue
 		}
-		for id, info := range vulns {
-			if binaryFindings[id] == nil {
-				binaryFindings[id] = info
+		for key, info := range vulns {
+			if binaryFindings[key] == nil {
+				binaryFindings[key] = info
 			}
 		}
 	}
@@ -260,9 +267,9 @@ func runGovulncheckJSON(govulncheckBin, dir, target string, args ...string) ([]b
 // parseCalledFindings decodes the govulncheck `-json` NDJSON stream and
 // returns vulns whose Finding contains a call-site frame (i.e. the vulnerable
 // symbol is reachable from user code, not merely present in a transitive dep).
-func parseCalledFindings(r io.Reader) (map[string]*vulnInfo, error) {
+func parseCalledFindings(r io.Reader) (map[vulnKey]*vulnInfo, error) {
 	dec := json.NewDecoder(r)
-	called := make(map[string]*vulnInfo)
+	called := make(map[vulnKey]*vulnInfo)
 	for {
 		var msg Message
 		if err := dec.Decode(&msg); err != nil {
@@ -275,24 +282,21 @@ func parseCalledFindings(r io.Reader) (map[string]*vulnInfo, error) {
 			continue
 		}
 		if isCalled(msg.Finding) {
-			id := msg.Finding.OSV
-			if called[id] == nil {
-				called[id] = &vulnInfo{id: id}
+			key := vulnKey{id: msg.Finding.OSV, module: firstModule(msg.Finding.Trace)}
+			if called[key] == nil {
+				called[key] = &vulnInfo{id: key.id, module: key.module}
 			}
-			if semver.Compare(msg.Finding.FixedVersion, called[id].fixedVersion) > 0 {
-				called[id].fixedVersion = msg.Finding.FixedVersion
-			}
-			if called[id].module == "" {
-				called[id].module = firstModule(msg.Finding.Trace)
+			if semver.Compare(msg.Finding.FixedVersion, called[key].fixedVersion) > 0 {
+				called[key].fixedVersion = msg.Finding.FixedVersion
 			}
 		}
 	}
 	return called, nil
 }
 
-func parseAllFindings(r io.Reader) (map[string]*vulnInfo, error) {
+func parseAllFindings(r io.Reader) (map[vulnKey]*vulnInfo, error) {
 	dec := json.NewDecoder(r)
-	found := make(map[string]*vulnInfo)
+	found := make(map[vulnKey]*vulnInfo)
 	for {
 		var msg Message
 		if err := dec.Decode(&msg); err != nil {
@@ -304,15 +308,12 @@ func parseAllFindings(r io.Reader) (map[string]*vulnInfo, error) {
 		if msg.Finding == nil || msg.Finding.OSV == "" {
 			continue
 		}
-		id := msg.Finding.OSV
-		if found[id] == nil {
-			found[id] = &vulnInfo{id: id}
+		key := vulnKey{id: msg.Finding.OSV, module: firstModule(msg.Finding.Trace)}
+		if found[key] == nil {
+			found[key] = &vulnInfo{id: key.id, module: key.module}
 		}
-		if semver.Compare(msg.Finding.FixedVersion, found[id].fixedVersion) > 0 {
-			found[id].fixedVersion = msg.Finding.FixedVersion
-		}
-		if found[id].module == "" {
-			found[id].module = firstModule(msg.Finding.Trace)
+		if semver.Compare(msg.Finding.FixedVersion, found[key].fixedVersion) > 0 {
+			found[key].fixedVersion = msg.Finding.FixedVersion
 		}
 	}
 	return found, nil
@@ -481,7 +482,7 @@ func isGoBinaryCandidate(path string) (bool, error) {
 	return false, fmt.Errorf("%s is not a Go binary: %w", path, err)
 }
 
-func reportSourceFindings(pass *analysis.Pass, findings map[string]*vulnInfo) {
+func reportSourceFindings(pass *analysis.Pass, findings map[vulnKey]*vulnInfo) {
 	if len(findings) == 0 {
 		return
 	}
@@ -493,11 +494,10 @@ func reportSourceFindings(pass *analysis.Pass, findings map[string]*vulnInfo) {
 		return
 	}
 	lines := []string{"Update the following dependencies:"}
-	vulnCount := 0
 	for _, g := range modGroups {
 		lines = append(lines, "• "+depVersion(g)+" ("+strings.Join(g.ids, ", ")+")")
-		vulnCount += len(g.ids)
 	}
+	vulnCount := countAdvisories(modGroups)
 	lines = append(lines, "", "Run `govulncheck ./...` in your plugin source for full details.")
 	pass.ReportResult(
 		pass.AnalyzerName,
@@ -527,11 +527,13 @@ func reportValidatorToolchainFindings(pass *analysis.Pass, stdlib *depGroup) {
 	)
 }
 
-func reportBinaryFindings(pass *analysis.Pass, findings map[string]*vulnInfo) {
+func reportBinaryFindings(pass *analysis.Pass, findings map[vulnKey]*vulnInfo) {
 	if len(findings) == 0 {
 		return
 	}
-	modGroups, stdlibGroup := splitGroups(groupByDep(findings))
+	groups := groupByDep(findings)
+	vulnCount := countAdvisories(groups)
+	modGroups, stdlibGroup := splitGroups(groups)
 	var lines []string
 	if stdlibGroup != nil {
 		lines = append(lines, "Update Go toolchain to "+goToolchainVersion(stdlibGroup.fixedVersion)+" or later ("+strings.Join(stdlibGroup.ids, ", ")+")")
@@ -548,7 +550,7 @@ func reportBinaryFindings(pass *analysis.Pass, findings map[string]*vulnInfo) {
 	pass.ReportResult(
 		pass.AnalyzerName,
 		govulncheckIssueFound,
-		fmt.Sprintf("govulncheck binary scan reports %d vulnerabilit%s", len(findings), pluralY(len(findings))),
+		fmt.Sprintf("govulncheck binary scan reports %d vulnerabilit%s", vulnCount, pluralY(vulnCount)),
 		strings.Join(lines, "\n"),
 	)
 }
@@ -561,7 +563,7 @@ type depGroup struct {
 
 // groupByDep groups vulns by their vulnerable module, taking the maximum fix
 // version per module so the user sees one upgrade target per dependency.
-func groupByDep(findings map[string]*vulnInfo) []depGroup {
+func groupByDep(findings map[vulnKey]*vulnInfo) []depGroup {
 	byModule := make(map[string]*depGroup)
 	for _, info := range findings {
 		mod := info.module
@@ -599,6 +601,16 @@ func groupByDep(findings map[string]*vulnInfo) []depGroup {
 		return groups[i].module < groups[j].module
 	})
 	return groups
+}
+
+func countAdvisories(groups []depGroup) int {
+	ids := make(map[string]struct{})
+	for _, g := range groups {
+		for _, id := range g.ids {
+			ids[id] = struct{}{}
+		}
+	}
+	return len(ids)
 }
 
 // goToolchainVersion strips the "v" prefix from a Go stdlib fix version for
