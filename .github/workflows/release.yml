@@ -167,7 +167,7 @@ jobs:
           echo "version=$(jq -r .version package.json)" >> "$GITHUB_OUTPUT"
 
       - id: push-to-gar
-        uses: grafana/shared-workflows/actions/docker-build-push-image@f323182a45c84abc216b7dd8f304bfa2d2a90c96 # docker-build-push-image/v1.1
+        uses: grafana/shared-workflows/actions/docker-build-push-image@0f0971f0ea6eaa0bda5e673a57d205cfefbbb79d # docker-build-push-image/v1.2
         with:
           registries: gar
           gar-environment: prod
