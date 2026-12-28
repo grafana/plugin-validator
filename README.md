@@ -308,6 +308,7 @@ Run "mage gen:readme" to regenerate this section.
 | Metadata Paths / `metadatapaths` | Ensures all paths are valid and images referenced exist. | None |
 | Metadata Validity / `metadatavalid` | Ensures metadata is valid and matches plugin schema. | None |
 | module.js (exists) / `modulejs` | All plugins require a `module.js` to be loaded. | None |
+| Nested Backend Source / `nestedbackendsource` | Checks that the source code includes the Go files compiled into the backends of nested plugins. | `sourceCodeUri` |
 | Nested includes metadata / `includesnested` | Validates that nested plugins have the correct metadata. | None |
 | Nested Metadata / `nestedmetadata` | Recursively checks that all `plugin.json` exist and are valid. | None |
 | No Tracking Scripts / `trackingscripts` | Detects if there are any known tracking scripts, which are not allowed. | None |
