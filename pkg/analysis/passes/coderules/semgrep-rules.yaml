@@ -353,8 +353,13 @@ rules:
     severity: ERROR
 
   - id: no-api-ds-query-endpoint
-    pattern-either:
+    # Only match inside strings, so comments that mention the endpoint are ignored.
+    patterns:
       - pattern-regex: /api/ds/query
+      - pattern-either:
+          - pattern-inside: '"..."'
+          - pattern-inside: '`...`'
+          - pattern-inside: '`...${...}...`'
     paths:
       include:
         - "src/**/*.ts"
