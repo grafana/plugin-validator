@@ -78,8 +78,12 @@ func pluginVersion(pass *analysis.Pass) string {
 	return data.Info.Version
 }
 
-// mentionsVersion only matches the whole version, so 1.1.1 isn't found in 1.1.10 or 11.1.1.
+// linkDefinition matches a Markdown link target line, such as "[1.1.1]: https://...".
+var linkDefinition = regexp.MustCompile(`(?m)^ {0,3}\[[^\]]+\]:.*$`)
+
+// mentionsVersion ignores link target lines, since they aren't shown to users.
+// It only matches the whole version, so 1.1.1 isn't found in 1.1.10 or 11.1.1.
 func mentionsVersion(changelog, version string) bool {
 	pattern := `(?:^|[^0-9.])` + regexp.QuoteMeta(version) + `(?:$|[^0-9.]|\.(?:$|[^0-9]))`
-	return regexp.MustCompile(pattern).MatchString(changelog)
+	return regexp.MustCompile(pattern).MatchString(linkDefinition.ReplaceAllString(changelog, ""))
 }

@@ -74,6 +74,8 @@ func TestChangelogVersion(t *testing.T) {
 		"end of a sentence":      {"Released as 1.1.1.", "1.1.1", false},
 		"pre-release":            {"## 1.1.1-beta.2", "1.1.1-beta.2", false},
 		"older versions only":    {"## 1.1.0\n\n## 0.5.2", "1.1.1", true},
+		"only in a link target":  {"## [1.1.0]\n\n[1.1.1]: https://example.com/compare/v1.1.0...v1.1.1", "1.1.1", true},
+		"heading and target":     {"## [1.1.1]\n\n[1.1.1]: https://example.com/releases/1.1.1", "1.1.1", false},
 		"longer patch number":    {"## 1.1.10", "1.1.1", true},
 		"longer major number":    {"## 11.1.1", "1.1.1", true},
 		"unreplaced placeholder": {"## 1.1.0", "%VERSION%", false},
