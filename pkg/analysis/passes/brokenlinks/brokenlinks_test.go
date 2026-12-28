@@ -2,6 +2,7 @@ package brokenlinks
 
 import (
 	"path/filepath"
+	"strconv"
 	"testing"
 
 	"github.com/jarcoal/httpmock"
@@ -73,6 +74,44 @@ func TestBrokenLink(t *testing.T) {
 		"README.md might contain broken links. Check that all links are valid and publicly accessible.",
 		interceptor.Diagnostics[0].Detail,
 	)
+}
+
+func TestServerErrorsAreNotBrokenLinks(t *testing.T) {
+	for _, status := range []int{500, 503, 520} {
+		t.Run(strconv.Itoa(status), func(t *testing.T) {
+			httpmock.Activate()
+			defer httpmock.DeactivateAndReset()
+
+			failingURL := "https://example.com/failing-site"
+			brokenURL := "https://example.com/broken-link"
+			httpmock.RegisterResponder("GET", failingURL,
+				httpmock.NewStringResponder(status, ""))
+			httpmock.RegisterResponder("GET", brokenURL,
+				httpmock.NewStringResponder(404, "Not Found"))
+
+			var interceptor testpassinterceptor.TestPassInterceptor
+			pass := &analysis.Pass{
+				RootDir: filepath.Join("./"),
+				ResultOf: map[*analysis.Analyzer]any{
+					metadata.Analyzer: []byte(`{"ID": "` + pluginId + `"}`),
+					readme.Analyzer: []byte(
+						`# README [Failing](` + failingURL + `) [Broken](` + brokenURL + `)`,
+					),
+				},
+				Report: interceptor.ReportInterceptor(),
+			}
+
+			_, err := Analyzer.Run(pass)
+			require.NoError(t, err)
+
+			require.Len(t, interceptor.Diagnostics, 1)
+			require.Equal(
+				t,
+				"README.md: possible broken link: https://example.com/broken-link (404 Not Found)",
+				interceptor.Diagnostics[0].Title,
+			)
+		})
+	}
 }
 
 func TestValidLink(t *testing.T) {
