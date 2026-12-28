@@ -286,7 +286,7 @@ Run "mage gen:readme" to regenerate this section.
 | Broken Links / `brokenlinks` | Detects if any URL doesn't resolve to a valid location. | None |
 | Build Tags / `buildtags` | Checks Go backend executables for disallowed build tags. | None |
 | Build Tools / `buildtools` | Checks that the plugin uses Grafana's standard create-plugin build tooling. | None |
-| Bundled React DOM / `bundledreactdom` | Detects plugins that bundle their own React DOM while using the React provided by Grafana. | None |
+| Bundled Shared Dependencies / `bundledshareddeps` | Detects plugins that bundle their own copy of `react`, `react-dom`, `@grafana/runtime` or `@grafana/data` instead of using the one provided by Grafana. | None |
 | Changelog (exists) / `changelog` | Ensures a `CHANGELOG.md` file exists within the zip file. | None |
 | Checksum / `checksum` | Validates that the passed checksum (as a validator arg) is the one calculated from the archive file. | `checksum` |
 | Circular Dependencies / `circulardependencies` | Ensures that there aren't any circular dependencies between plugins (`plugin.json`, `dependencies.plugins` field). | None |

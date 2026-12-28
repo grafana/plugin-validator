@@ -10,7 +10,7 @@ import (
 	"github.com/grafana/plugin-validator/pkg/analysis/passes/brokenlinks"
 	"github.com/grafana/plugin-validator/pkg/analysis/passes/buildtags"
 	"github.com/grafana/plugin-validator/pkg/analysis/passes/buildtools"
-	"github.com/grafana/plugin-validator/pkg/analysis/passes/bundledreactdom"
+	"github.com/grafana/plugin-validator/pkg/analysis/passes/bundledshareddeps"
 	"github.com/grafana/plugin-validator/pkg/analysis/passes/changelog"
 	"github.com/grafana/plugin-validator/pkg/analysis/passes/checksum"
 	"github.com/grafana/plugin-validator/pkg/analysis/passes/circulardependencies"
@@ -68,7 +68,7 @@ var Analyzers = []*analysis.Analyzer{
 	brokenlinks.Analyzer,
 	buildtags.Analyzer,
 	buildtools.Analyzer,
-	bundledreactdom.Analyzer,
+	bundledshareddeps.Analyzer,
 	changelog.Analyzer,
 	checksum.Analyzer,
 	coderules.Analyzer,
