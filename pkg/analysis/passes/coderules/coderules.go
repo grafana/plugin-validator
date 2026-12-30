@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -31,6 +32,10 @@ var (
 		Name:     "code-rules-violation-warning",
 		Severity: analysis.Warning,
 	}
+	codeRulesUnparsedSource = &analysis.Rule{
+		Name:     "code-rules-unparsed-source",
+		Severity: analysis.Warning,
+	}
 	noCodeRulesViolations = &analysis.Rule{
 		Name:     "no-code-rules-violations",
 		Severity: analysis.OK,
@@ -49,6 +54,7 @@ var Analyzer = &analysis.Analyzer{
 	Rules: []*analysis.Rule{
 		codeRulesViolationError,
 		codeRulesViolationWarning,
+		codeRulesUnparsedSource,
 		noCodeRulesViolations,
 	},
 	ReadmeInfo: analysis.ReadmeInfo{
@@ -166,10 +172,34 @@ func run(pass *analysis.Pass) (any, error) {
 		pass.ReportIncomplete("Semgrep output is missing scan results")
 		return nil, nil
 	}
-	if len(semgrepResults.Errors) > 0 {
-		// Errors describe incomplete analysis (for example parsing failures or OOM).
-		// Findings are separate entries in Results and are still reported below.
-		detail := fmt.Sprintf("Semgrep reported %d scan errors: %s", len(semgrepResults.Errors), semgrepResults.Errors[0].Message)
+	// Semgrep can't parse some valid code. It skips that code and scans the rest, so
+	// these errors are reported per file. Any other error (for example OOM) means the
+	// scan is incomplete. Findings are separate entries in Results and are reported below.
+	var scanErrors []SemgrepError
+	var unparsedFiles []string
+	for _, semgrepError := range semgrepResults.Errors {
+		if semgrepError.Path == "" || !semgrepError.isParseError() {
+			scanErrors = append(scanErrors, semgrepError)
+			continue
+		}
+		file := semgrepError.Path
+		if rel, err := filepath.Rel(sourceCodeDir, file); err == nil {
+			file = rel
+		}
+		if !slices.Contains(unparsedFiles, file) {
+			unparsedFiles = append(unparsedFiles, file)
+		}
+	}
+	for _, file := range unparsedFiles {
+		pass.ReportResult(
+			pass.AnalyzerName,
+			codeRulesUnparsedSource,
+			fmt.Sprintf("Code rules could not check all of %s", file),
+			"Semgrep could not parse some or all of this file, so that code was not checked. The code can still be valid.",
+		)
+	}
+	if len(scanErrors) > 0 {
+		detail := fmt.Sprintf("Semgrep reported %d scan errors: %s", len(scanErrors), scanErrors[0].Message)
 		if len(detail) > 2048 {
 			detail = detail[:2048]
 		}
