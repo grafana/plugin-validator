@@ -179,7 +179,9 @@ func run(pass *analysis.Pass) (interface{}, error) {
 			defer resp.Body.Close()
 
 			if resp.StatusCode != http.StatusOK {
-				if resp.StatusCode == http.StatusTooManyRequests {
+				// Rate limits and server errors are about the site, not the link.
+				if resp.StatusCode == http.StatusTooManyRequests ||
+					resp.StatusCode >= http.StatusInternalServerError {
 					return
 				}
 				brokenCh <- urlstatus{url: url.url, status: resp.Status, context: url.context}
