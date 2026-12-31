@@ -61,6 +61,14 @@ func TestIntegration(t *testing.T) {
 				Id:      "grafana-clock-panel",
 				Version: "2.1.5",
 				PluginValidator: map[string][]Issue{
+					"changelog": {
+						{
+							Severity: "warning",
+							Title:    "CHANGELOG.md has no entry for version 2.1.5",
+							Detail:   "Users see the changelog in the plugin catalog. Add an entry that describes what changed in this version.",
+							Name:     "missing-changelog-version",
+						},
+					},
 					"jargon": {
 						{
 							Severity: "warning",
@@ -215,6 +223,14 @@ func TestIntegration(t *testing.T) {
 				Id:      "invalid-panel",
 				Version: "1.0.0",
 				PluginValidator: map[string][]Issue{
+					"changelog": {
+						{
+							Severity: "warning",
+							Title:    "CHANGELOG.md has no entry for version 1.0.0",
+							Detail:   "Users see the changelog in the plugin catalog. Add an entry that describes what changed in this version.",
+							Name:     "missing-changelog-version",
+						},
+					},
 					"archivename": {
 						{
 							Severity: "error",
@@ -358,6 +374,14 @@ func TestIntegration(t *testing.T) {
 				Id:      "grafana-clock-panel",
 				Version: "2.1.5",
 				PluginValidator: map[string][]Issue{
+					"changelog": {
+						{
+							Severity: "warning",
+							Title:    "CHANGELOG.md has no entry for version 2.1.5",
+							Detail:   "Users see the changelog in the plugin catalog. Add an entry that describes what changed in this version.",
+							Name:     "missing-changelog-version",
+						},
+					},
 					"jargon": {
 						{
 							Severity: "warning",
@@ -377,6 +401,14 @@ func TestIntegration(t *testing.T) {
 				Id:      "grafana-clock-panel",
 				Version: "2.1.5",
 				PluginValidator: map[string][]Issue{
+					"changelog": {
+						{
+							Severity: "warning",
+							Title:    "CHANGELOG.md has no entry for version 2.1.5",
+							Detail:   "Users see the changelog in the plugin catalog. Add an entry that describes what changed in this version.",
+							Name:     "missing-changelog-version",
+						},
+					},
 					"jargon": {
 						{
 							Severity: "warning",
