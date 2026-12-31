@@ -5,7 +5,7 @@ ARG GOLANGCI_LINT_SHA256=ab90aeb7b066f92a33415b638a50fe5344bbb75a0d32ad30cc248d8
 # renovate: datasource=npm depName=npm
 ARG NPM_VERSION=12.2.3
 # renovate: datasource=pypi depName=semgrep
-ARG SEMGREP_VERSION=1.187.0
+ARG SEMGREP_VERSION=1.190.0
 
 # Pinned to Alpine 3.24 because the nodejs/npm installs below need Node 24.
 # Alpine 3.25 only ships nodejs 26 and npm 12, so 'nodejs=~24' cannot resolve there.
