@@ -33,6 +33,7 @@ import (
 	"github.com/grafana/plugin-validator/pkg/analysis/passes/metadatapaths"
 	"github.com/grafana/plugin-validator/pkg/analysis/passes/metadatavalid"
 	"github.com/grafana/plugin-validator/pkg/analysis/passes/modulejs"
+	"github.com/grafana/plugin-validator/pkg/analysis/passes/nestedbackendsource"
 	"github.com/grafana/plugin-validator/pkg/analysis/passes/nestedmetadata"
 	"github.com/grafana/plugin-validator/pkg/analysis/passes/org"
 	"github.com/grafana/plugin-validator/pkg/analysis/passes/osvscanner"
@@ -88,6 +89,7 @@ var Analyzers = []*analysis.Analyzer{
 	metadatapaths.Analyzer,
 	metadatavalid.Analyzer,
 	modulejs.Analyzer,
+	nestedbackendsource.Analyzer,
 	nestedmetadata.Analyzer,
 	org.Analyzer,
 	osvscanner.Analyzer,
