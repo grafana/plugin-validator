@@ -875,18 +875,16 @@ func TestNoAPIDsQueryEndpoint(t *testing.T) {
 
 	_, err := Analyzer.Run(pass)
 	require.NoError(t, err)
-	require.Len(t, interceptor.Diagnostics, 1)
-	require.Equal(t, analysis.Error, interceptor.Diagnostics[0].Severity)
-	require.Equal(
-		t,
-		"Direct frontend usage of '/api/ds/query' is not permitted. Use Grafana runtime APIs getDataSourceSrv().get(...) and then query(...) instead of calling this endpoint directly.",
-		interceptor.Diagnostics[0].Title,
-	)
-	require.Equal(
-		t,
-		"code-rules-no-api-ds-query-endpoint",
-		interceptor.Diagnostics[0].Name,
-	)
+	require.Len(t, interceptor.Diagnostics, 2)
+	for _, diagnostic := range interceptor.Diagnostics {
+		require.Equal(t, analysis.Error, diagnostic.Severity)
+		require.Equal(
+			t,
+			"Direct frontend usage of '/api/ds/query' is not permitted. Use Grafana runtime APIs getDataSourceSrv().get(...) and then query(...) instead of calling this endpoint directly.",
+			diagnostic.Title,
+		)
+		require.Equal(t, "code-rules-no-api-ds-query-endpoint", diagnostic.Name)
+	}
 }
 
 func TestNoAPIDsQueryEndpointGood(t *testing.T) {
