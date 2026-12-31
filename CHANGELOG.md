@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.57.10](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.9...plugin-validator/v0.57.10) (2026-12-31)
+
+
+### 🐛 Bug Fixes
+
+* **coderules:** don't fail the scan when semgrep can't parse a file ([#1248](https://github.com/grafana/plugin-validator/issues/1248)) ([ef3d91f](https://github.com/grafana/plugin-validator/commit/ef3d91f31846d9f73abb8c6443fdbc96ccdef35e))
+* **security/low/:** update dependency tar to v8.2.2 [security] ([#1247](https://github.com/grafana/plugin-validator/issues/1247)) ([ab4204a](https://github.com/grafana/plugin-validator/commit/ab4204a3fa4646fb0e98ebd7174fce54b2b3fb0e))
+
+
+### 🔧 Chores
+
+* **deps:** update dependency tar to v8.2.0 ([#1238](https://github.com/grafana/plugin-validator/issues/1238)) ([ec2c19d](https://github.com/grafana/plugin-validator/commit/ec2c19d4b625216d1b60b56fd9b1b27797357920))
+* **deps:** update dependency tar to v8.2.3 ([#1246](https://github.com/grafana/plugin-validator/issues/1246)) ([300954c](https://github.com/grafana/plugin-validator/commit/300954c7aa20dc4c64e16561298e26dcb0a5c2b7))
+* **deps:** update grafana/shared-workflows/docker-build-push-image action to v1.2 ([#1239](https://github.com/grafana/plugin-validator/issues/1239)) ([9c256ed](https://github.com/grafana/plugin-validator/commit/9c256ed11d149dd7c080256a0d794b9d721b3a6f))
+* **deps:** update module github.com/bmatcuk/doublestar/v4 to v4.10.8 ([#1245](https://github.com/grafana/plugin-validator/issues/1245)) ([2a672ed](https://github.com/grafana/plugin-validator/commit/2a672ed372d94b54baaefc04c7c19f5c9a68c791))
+* **deps:** update module github.com/google/osv-scanner/v2 to v2.8.1 ([#1236](https://github.com/grafana/plugin-validator/issues/1236)) ([1feb8a3](https://github.com/grafana/plugin-validator/commit/1feb8a39d2e4dd3fd1b8b925f82f265d231c1b21))
+* **deps:** update module github.com/mattn/go-shellwords to v1.0.18 ([#1237](https://github.com/grafana/plugin-validator/issues/1237)) ([853f49d](https://github.com/grafana/plugin-validator/commit/853f49d958df9f96e27ecc6cbe94ef0776f6d388))
+* **deps:** update module github.com/securego/gosec/v2 to v2.31.0 ([#1234](https://github.com/grafana/plugin-validator/issues/1234)) ([de09723](https://github.com/grafana/plugin-validator/commit/de097235b2bb0ae08777293f4d3ca3e8072e4bb3))
+
 ## [0.57.9](https://github.com/grafana/plugin-validator/compare/plugin-validator/v0.57.8...plugin-validator/v0.57.9) (2026-12-24)
 
 
